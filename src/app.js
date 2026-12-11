@@ -161,7 +161,7 @@ function syncOcrOptions() {
     $('ocr-prep').hidden = true;
     $('ocr-prep-status').textContent = '';
   }
-  document.querySelectorAll('input[name="ocrDpi"]').forEach(r => { r.disabled = !box.checked; });
+  document.querySelectorAll('input[name="ocrDpi"], input[name="ocrEngine"]').forEach(r => { r.disabled = !box.checked; });
 }
 
 function askOptions() {
@@ -730,7 +730,8 @@ function init() {
     btn.disabled = true;
     st.textContent = 'Downloading…';
     try {
-      const m = await import('./lib/ocr.js');
+      const ocria = document.querySelector('input[name="ocrEngine"][value="ocria"]').checked;
+      const m = ocria ? await import('./lib/ocria.js') : await import('./lib/ocr.js');
       await m.warmUpOcr((t) => { st.textContent = t; });
       st.textContent = '✓ Ready. OCR now also works offline.';
     } catch (e) {

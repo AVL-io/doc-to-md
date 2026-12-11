@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
+import { ensureOcriaModels, OCRIA_VERSION, OCRIA_FILES } from './tools/ocria-models.mjs';
 
 const root = path.dirname(new URL(import.meta.url).pathname);
 const src = path.join(root, 'src');
@@ -17,11 +18,33 @@ const workerSrc = path.join(root, 'node_modules/pdfjs-dist/build/pdf.worker.min.
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 
+// OCRia-nano 1.5 (optional OCR engine): LiteParse WebAssembly build and Latin-script model files.
+// Folder names carry the versions, so the service worker's long-lived OCR cache never mixes them.
+const lpPkg = JSON.parse(fs.readFileSync(path.join(root, 'node_modules/@llamaindex/liteparse-wasm/package.json'), 'utf8'));
+const ocriaDir = `ocr/ocria-nano-${OCRIA_VERSION}/`;
+const ocriaModelsSrc = await ensureOcriaModels(root);
+const ocriaOut = path.join(dist, ocriaDir);
+fs.mkdirSync(path.join(ocriaOut, 'models'), { recursive: true });
+const lpWasm = `liteparse-${lpPkg.version}.wasm`;
+fs.copyFileSync(path.join(root, 'node_modules/@llamaindex/liteparse-wasm/pkg/liteparse_wasm_bg.wasm'), path.join(ocriaOut, lpWasm));
+for (const f of Object.keys(OCRIA_FILES)) fs.copyFileSync(path.join(ocriaModelsSrc, f), path.join(ocriaOut, 'models', f));
+const ocriaWorker = await esbuild.build({
+  bundle: true, minify: true, format: 'esm', target: ['chrome109', 'edge109', 'firefox115', 'safari16'], legalComments: 'none', logLevel: 'warning',
+  entryPoints: [path.join(src, 'lib/ocria-worker.js')], outdir: ocriaOut, entryNames: 'worker-[hash]', metafile: true,
+});
+const ocriaWorkerFile = Object.keys(ocriaWorker.metafile.outputs).find(f => f.endsWith('.js'));
+const OCRIA_DEFINES = {
+  __OCRIA_WORKER__: JSON.stringify(ocriaDir + path.basename(ocriaWorkerFile)),
+  __OCRIA_WASM__: JSON.stringify(ocriaDir + lpWasm),
+  __OCRIA_MODELS__: JSON.stringify(ocriaDir + 'models/'),
+  __OCRIA_FILES__: JSON.stringify(Object.keys(OCRIA_FILES).filter(f => f !== 'LICENSE')),
+};
+
 const common = {
   bundle: true,
   minify: true,
   target: ['chrome109', 'edge109', 'firefox115', 'safari16'],
-  define: { __APP_VERSION__: JSON.stringify(VERSION) },
+  define: { __APP_VERSION__: JSON.stringify(VERSION), ...OCRIA_DEFINES },
   legalComments: 'none',
   logLevel: 'warning',
   external: ['buffer'], // only used by the docx library outside browsers

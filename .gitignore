@@ -3,3 +3,4 @@ dist/
 test-output/
 tests/private/
 *.log
+.cache/

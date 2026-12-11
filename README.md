@@ -62,6 +62,20 @@ Assessment (EIA) reports, whose Markdown output is intended for AI tools.
   - The OCR files (about 7 MB) are downloaded the first time they are needed and
     then kept for offline use; **Download OCR files now** (in the options) does
     this in advance. OCR is not available in the single-file offline copy.
+  - **Choice of OCR engine.** The options offer two engines, and the choice is
+    remembered in the browser:
+    - *Tesseract* (default): English, about 7 MB of files.
+    - *OCRia-nano 1.5* (LlamaIndex, run by LiteParse in WebAssembly): Latin-script
+      languages, about 30 MB of files. It runs entirely in the browser and fully
+      offline, from files served by the app itself; nothing is downloaded from
+      Hugging Face at run time. On the synthetic test scans it reads units and
+      item numbers more exactly than Tesseract (for example `μg/m3` and `A.1`),
+      including on the noisy, rotated scan. It is slower: about 4–6 seconds per
+      page at 300 dpi. Only its text recognition is used; tables, headings and
+      header/footer removal use the same page analysis as for Tesseract.
+      OCRia-nano rates whole lines, so each word carries the confidence of its line.
+    - The verification report states the app version and, for scanned pages, the
+      OCR engine used.
 
 ### Removal before conversion
 
@@ -213,7 +227,7 @@ with OCR, including offline use (`tests/run-ocr-tests.mjs`).
 | `src/reader.js`, `src/lib/md-checks.js`, `src/lib/model-html.js`, `src/lib/preview.js` | Markdown reader (editor, checks, Word/PDF/Excel/Web previews) |
 | `src/sw.js`, `src/manifest.webmanifest`, `src/icons/` | PWA (offline cache, install) |
 | `src/lib/docx-reader.js`, `xlsx-reader.js`, `pdf-reader.js` | Readers that build the shared document model (`ast.js`) |
-| `src/lib/ocr.js`, `src/lib/scan.js` | Local OCR (Tesseract.js workers) and page-image analysis (table lines) |
+| `src/lib/ocr.js`, `src/lib/ocria.js`, `src/lib/ocria-worker.js`, `src/lib/scan.js` | Local OCR (Tesseract.js workers, or OCRia-nano 1.5 in LiteParse WebAssembly workers) and page-image analysis (table lines, line heights) |
 | `src/lib/md-writer.js` | Document model → Markdown |
 | `src/lib/md-reader.js`, `docx-writer.js`, `xlsx-writer.js`, `pdf-writer.js`, `html-writer.js` | Markdown → Word / Excel / PDF / HTML |
 | `src/lib/verify.js` | Independent inventory and verification report |
@@ -239,3 +253,11 @@ internet at run time.
 | [pdfmake](https://github.com/bpampuch/pdfmake) (with Roboto font) | Writing PDF files | MIT (font: Apache-2.0) |
 | [Tesseract.js](https://github.com/naptha/tesseract.js) and `tesseract.js-core` | OCR engine in the browser (WebAssembly) | Apache-2.0 |
 | `@tesseract.js-data/eng` (English model, `4.0.0_best_int`) | OCR language data | MIT (package); the underlying Tesseract model files are published under Apache-2.0 |
+| [LiteParse](https://github.com/run-llama/liteparse) WebAssembly build (`@llamaindex/liteparse-wasm` 2.23.3) | Runs the optional OCRia-nano engine in the browser | Apache-2.0 |
+| [OCRia-nano 1.5](https://huggingface.co/llamaindex/OCRia-nano) model files (detector, script router, Latin recognizer) | Optional OCR engine | OCRia-nano Model License (based on Open RAIL-M; shipped as `ocr/ocria-nano-1.5.0/models/LICENSE`). Free for personal, research and evaluation use, and for commercial use by organisations under USD 2 million annual revenue and under USD 2 million total funding; other commercial use, and products that compete with LlamaParse or LlamaCloud, need a commercial licence from LlamaIndex. |
+
+The OCRia-nano model files are not stored in this repository. `npm run build`
+downloads them once from the model's Hugging Face release (`v1.5.0`), checks
+each file against a pinned SHA-256 hash (`tools/ocria-models.mjs`), and keeps
+them in `.cache/` for later builds. To build without internet access, set
+`OCRIA_DIR` to a folder that already holds the files.

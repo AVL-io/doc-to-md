@@ -16,6 +16,7 @@ export const DEFAULT_OPTIONS = {
   pageMarkers: true,
   ocr: true,
   ocrDpi: 300,
+  ocrEngine: 'tesseract',
   includeHiddenSheets: false,
   includeHiddenRowsCols: false,
 };

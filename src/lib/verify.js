@@ -373,7 +373,7 @@ export async function verifyConversion({ kind, buf, md, log, pages, opts = {}, c
 
   const ocrPages = kind === 'pdf' && log.ocr ? log.ocr.pages : [];
   if (ocrPages.length) {
-    structure.push({ label: 'Scanned pages (OCR)', source: '—', output: ocrPages.length, ok: true, note: `Average confidence ${Math.round(ocrPages.reduce((s, o) => s + o.conf, 0) / ocrPages.length)}%. The text check compares the output with the OCR text itself, so it cannot measure OCR accuracy.` });
+    structure.push({ label: 'Scanned pages (OCR)', source: '—', output: ocrPages.length, ok: true, note: `Engine: ${log.ocr.engine || 'unknown'}. Average confidence ${Math.round(ocrPages.reduce((s, o) => s + o.conf, 0) / ocrPages.length)}%. The text check compares the output with the OCR text itself, so it cannot measure OCR accuracy.` });
     warnings.push(`${ocrPages.length} scanned page${ocrPages.length > 1 ? 's were' : ' was'} recognised by OCR (page${ocrPages.length > 1 ? 's' : ''} ${ocrPages.map(o => o.page).join(', ')}). OCR text can contain errors that no automatic check can detect. Review the numbers against the original pages.`);
   }
   const structureOk = structure.every(s => s.ok) && tableChecks.every(t => t.ok);
@@ -402,7 +402,7 @@ export async function verifyConversion({ kind, buf, md, log, pages, opts = {}, c
     warnings,
     pagesWithLoss,
     reviewItems,
-    ocr: { pages: ocrPages.length, avgConf: ocrPages.length ? ocrPages.reduce((s, o) => s + o.conf, 0) / ocrPages.length : 0 },
+    ocr: { engine: ocrPages.length ? log.ocr.engine : null, pages: ocrPages.length, avgConf: ocrPages.length ? ocrPages.reduce((s, o) => s + o.conf, 0) / ocrPages.length : 0 },
   };
 }
 
@@ -555,7 +555,7 @@ export function reportToMarkdown(rep, fileName, { checklist = true } = {}) {
   const L = [];
   const pct = rep.words.coverage.toFixed(2);
   L.push(`# Conversion Verification Report`);
-  L.push(`**Source file:** ${fileName}  \n**Checked:** ${new Date().toISOString().slice(0, 16).replace('T', ' ')} (local processing; no data left this computer)`);
+  L.push(`**Source file:** ${fileName}  \n**Checked:** ${new Date().toISOString().slice(0, 16).replace('T', ' ')} (local processing; no data left this computer)  \n**App version:** ${typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'development build'}${rep.ocr && rep.ocr.pages ? `  \n**OCR engine:** ${rep.ocr.engine}` : ''}`);
   L.push(`## Result\n\n${VERDICT_MARK[rep.verdict]} **${VERDICT_TEXT[rep.verdict]}**\n\nKey: ${MARK.ok} OK · ${MARK.warn} review recommended · ${MARK.bad} missing or mismatched`);
   if (checklist) L.push(`## Items to review\n\n` + reviewChecklistMarkdown(rep));
   L.push(`## 1. Text inventory check\n\n| Measure | Value |\n| --- | --- |\n| Words in source | ${rep.words.total} |\n| Found in output | ${rep.words.matched} |\n| Deliberately excluded (options) | ${rep.words.excluded} |\n| Not found | ${rep.words.missing ? MARK.bad + ' ' : MARK.ok + ' '}${rep.words.missing} |\n| Coverage of retained content | ${pct}% |`);

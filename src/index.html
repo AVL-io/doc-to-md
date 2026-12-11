@@ -140,11 +140,15 @@
     <fieldset data-only="pdf">
       <legend>PDF</legend>
       <label><input type="checkbox" name="pageMarkers"> Insert page markers (<code>&lt;!-- Page 5 --&gt;</code>) for traceability</label>
-      <label><input type="checkbox" name="ocr" id="opt-ocr"> Recognise text on scanned pages (OCR, English)</label>
+      <label><input type="checkbox" name="ocr" id="opt-ocr"> Recognise text on scanned pages (OCR)</label>
       <div class="sub-opts" id="ocr-opts">
+        <p class="small">OCR engine:</p>
+        <label><input type="radio" name="ocrEngine" value="tesseract"> <span class="nowrap">Tesseract</span> <span class="muted">(current engine, English; about 7 MB download)</span></label>
+        <label><input type="radio" name="ocrEngine" value="ocria"> <span class="nowrap">OCRia-nano 1.5</span> <span class="muted">(LlamaIndex, Latin-script languages; about 30 MB download; <a href="https://huggingface.co/llamaindex/OCRia-nano" target="_blank" rel="noopener">model licence</a>)</span></label>
+        <p class="small">Resolution:</p>
         <label><input type="radio" name="ocrDpi" value="300"> High quality (300 dpi): best for small print and numbers</label>
         <label><input type="radio" name="ocrDpi" value="200"> Standard (200 dpi): faster</label>
-        <p class="muted small" id="ocr-note">Scanned pages are found automatically. Text is recognised on this computer; nothing is uploaded. The first use downloads the OCR files (about 7 MB), which are then kept for offline use.</p>
+        <p class="muted small" id="ocr-note">Scanned pages are found automatically. Text is recognised on this computer; nothing is uploaded. The first use of each engine downloads its files, which are then kept for offline use.</p>
         <p><button type="button" class="btn small" id="ocr-prep">Download OCR files now</button> <span class="muted small" id="ocr-prep-status"></span></p>
       </div>
     </fieldset>
