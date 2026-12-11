@@ -95,6 +95,35 @@ export function analyseScan(canvas, scale) {
       for (let k = 1; k <= 40; k++) { acc += counts[k]; if (acc >= total / 2) return k; }
       return 40;
     },
+    /**
+     * Height (pixels) from the baseline to the top of the capitals and ascenders of a line
+     * of text. Table borders crossing the box are ignored.
+     */
+    capHeight(x0, y0, x1, y1) {
+      const pad = Math.round((y1 - y0) * 0.25);
+      x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(w, Math.ceil(x1));
+      y0 = Math.max(0, Math.floor(y0) - pad); y1 = Math.min(h, Math.ceil(y1) + pad);
+      const span = Math.max(1, x1 - x0);
+      const prof = [];
+      let max = 0;
+      for (let y = y0; y < y1; y++) {
+        const row = y * w; let n = 0;
+        for (let x = x0; x < x1; x++) n += dark[row + x];
+        if (n > span * 0.85) n = 0; // a border line, not text
+        prof.push(n); if (n > max) max = n;
+      }
+      if (!max) return 0;
+      // the dense band of the line (x-height zone); its lower edge is the baseline
+      let best = 0, bestEnd = 0, run = 0;
+      prof.forEach((n, i) => { if (n >= max * 0.4) { run++; if (run > best) { best = run; bestEnd = i; } } else run = 0; });
+      const base = bestEnd + 1;
+      // climb from the band to the highest connected row that still holds ink
+      let top = bestEnd - best + 1, gap = 0;
+      for (let i = top - 1; i >= 0; i--) {
+        if (prof[i] > 0) { top = i; gap = 0; } else if (++gap > 1) break;
+      }
+      return base - top;
+    },
     /** share of ink pixels in a box (pixels) */
     ink(x0, y0, x1, y1) {
       x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0));

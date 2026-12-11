@@ -15,7 +15,14 @@ export const DEFAULT_OPTIONS = {
   pageMarkers: true,
   ocr: true,        // recognise text on scanned pages (local OCR, English)
   ocrDpi: 300,      // resolution used for OCR: 200 (standard) or 300 (high)
+  ocrEngine: 'tesseract', // 'tesseract' (Tesseract.js) or 'ocria' (OCRia-nano 1.5 via LiteParse)
 };
+
+const OCR_ENGINES = {
+  tesseract: { label: 'Tesseract (LSTM, English)', load: () => import('./ocr.js') },
+  ocria: { label: 'OCRia-nano 1.5 (LiteParse, Latin script)', load: () => import('./ocria.js') },
+};
+const ocrEngineOf = (opts) => OCR_ENGINES[opts.ocrEngine] || OCR_ENGINES.tesseract;
 
 const abortError = () => { const e = new Error('The conversion was cancelled.'); e.name = 'AbortError'; return e; };
 
@@ -52,7 +59,7 @@ export async function readPdf(buf, options = {}, onProgress = () => {}) {
   // ---------- pass 1: extract every page (scanned pages are recognised by OCR) ----------
   const pages = [];
   const env = { opts, log, n, onProgress, signal: opts.signal, tasks: [], engine: null, ocrTotal: 0, ocrDone: 0, ocrReady: false };
-  log.ocr = { pages: [], dpi: opts.ocrDpi, engine: 'Tesseract (LSTM, English)' };
+  log.ocr = { pages: [], dpi: opts.ocrDpi, engine: ocrEngineOf(opts).label };
   try {
     env.ocrReady = !!opts.ocr && ocrSupported();
     for (let i = 1; i <= n; i++) {
@@ -69,11 +76,11 @@ export async function readPdf(buf, options = {}, onProgress = () => {}) {
       if (aborted) throw aborted.reason;
     }
   } catch (e) {
-    if (e && e.name === 'AbortError' && env.engine) { const m = await import('./ocr.js'); await m.abortOcr(); env.engine = null; }
+    if (e && e.name === 'AbortError' && env.engine) { const m = await ocrEngineOf(opts).load(); await m.abortOcr(); env.engine = null; }
     await pdf.destroy().catch(() => {});
     throw e;
   } finally {
-    if (env.engine) { const m = await import('./ocr.js'); m.releaseOcr(); }
+    if (env.engine) { const m = await ocrEngineOf(opts).load(); m.releaseOcr(); }
   }
   await pdf.destroy();
   log.ocr.pages.sort((a, b) => a.page - b.page);
@@ -281,7 +288,7 @@ async function runOcr(page, p, env) {
   env.ocrTotal++;
   const report = () => env.onProgress(env.n, env.n, { ocr: { done: env.ocrDone, total: env.ocrTotal } });
   try {
-    const mod = await import('./ocr.js');
+    const mod = await ocrEngineOf(opts).load();
     if (!env.engine) env.engine = mod.acquireOcr({ dpi: opts.ocrDpi, onStatus: (t) => env.onProgress(env.n, env.n, { note: t }) });
     const engine = await env.engine;
     const abort = opts.signal ? new Promise((_, rej) => { if (opts.signal.aborted) rej(abortError()); opts.signal.addEventListener('abort', () => rej(abortError())); }) : null;
@@ -315,6 +322,22 @@ async function runOcr(page, p, env) {
 function buildOcrPage(p, rec, log) {
   const { res, scan, scale } = rec;
   const lines = res.lines.filter(l => l.words.length);
+  // Tesseract reports each line's row height. Other engines give only a line box, whose height
+  // depends on the letters in it, so the row height is estimated from the capital height measured
+  // in the page image (row height ≈ 1.33 × capital height for common text fonts).
+  if (res.estimateRowHeights) for (const l of lines) {
+    const bh = l.bbox.y1 - l.bbox.y0;
+    // measured in pieces about eight line-heights long, so that a slightly rotated line does not look taller
+    const width = l.bbox.x1 - l.bbox.x0;
+    const parts = Math.max(1, Math.floor(width / Math.max(1, bh * 8))), piece = width / parts, caps = [];
+    for (let k = 0; k < parts; k++) {
+      const c = scan.capHeight(l.bbox.x0 + k * piece, l.bbox.y0, l.bbox.x0 + (k + 1) * piece, l.bbox.y1);
+      if (c > 0) caps.push(c);
+    }
+    caps.sort((a, b) => a - b);
+    const cap = caps.length ? caps[caps.length >> 1] : 0;
+    l.row = { rowHeight: cap >= bh * 0.3 && cap <= bh * 1.2 ? cap * 1.33 : bh * 0.8 };
+  }
   // font size from Tesseract's row height, steadied by grouping lines of similar height
   const rowH = (l) => (l.row && l.row.rowHeight > 0 ? l.row.rowHeight : (l.bbox.y1 - l.bbox.y0) * 1.1);
   const hs = lines.map(rowH).sort((a, b) => a - b);
