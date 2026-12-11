@@ -164,8 +164,8 @@ ok(/Scanned pages \(OCR\)/.test(await page.textContent('.result .stats')), 'resu
 ok(/review/i.test(await page.textContent('.result .verdict')), 'result card says “Review recommended”');
 await page.click('.result button:has-text("Side-by-side review")');
 await page.waitForSelector('canvas.page');
-await page.fill('input[type=number]', '2');
-await page.press('input[type=number]', 'Enter');
+await page.fill('#viewer input[type=number]', '2');
+await page.press('#viewer input[type=number]', 'Enter');
 await page.waitForTimeout(1500);
 await page.screenshot({ path: path.join(outDir, 'ocr-review.png') });
 await page.click('#viewer-close');

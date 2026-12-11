@@ -33,7 +33,24 @@ const ocriaWorker = await esbuild.build({
   entryPoints: [path.join(src, 'lib/ocria-worker.js')], outdir: ocriaOut, entryNames: 'worker-[hash]', metafile: true,
 });
 const ocriaWorkerFile = Object.keys(ocriaWorker.metafile.outputs).find(f => f.endsWith('.js'));
+// Fonts for PDFs with custom styles: free fonts with the same character widths as Arial,
+// Calibri and Times New Roman (SIL Open Font License), served from "fonts/" and loaded on demand.
+const PDF_FONTS = { Arimo: 'arimo', Carlito: 'carlito', Tinos: 'tinos' };
+const PDF_FONT_FILES = {};
+fs.mkdirSync(path.join(dist, 'fonts'), { recursive: true });
+for (const [fam, pkgName] of Object.entries(PDF_FONTS)) {
+  const dir = path.join(root, 'node_modules/@expo-google-fonts', pkgName);
+  const styles = { normal: '400Regular', bold: '700Bold', italics: '400Regular_Italic', bolditalics: '700Bold_Italic' };
+  PDF_FONT_FILES[fam] = {};
+  for (const [style, v] of Object.entries(styles)) {
+    const name = `${fam}-${v.replace('_', '')}.ttf`;
+    fs.copyFileSync(path.join(dir, v, `${fam}_${v}.ttf`), path.join(dist, 'fonts', name));
+    PDF_FONT_FILES[fam][style] = name;
+  }
+  fs.copyFileSync(path.join(dir, 'LICENSE_FONT'), path.join(dist, 'fonts', `${fam}-LICENSE.txt`));
+}
 const OCRIA_DEFINES = {
+  __PDF_FONT_FILES__: JSON.stringify(PDF_FONT_FILES),
   __OCRIA_WORKER__: JSON.stringify(ocriaDir + path.basename(ocriaWorkerFile)),
   __OCRIA_WASM__: JSON.stringify(ocriaDir + lpWasm),
   __OCRIA_MODELS__: JSON.stringify(ocriaDir + 'models/'),
@@ -76,9 +93,9 @@ fs.copyFileSync(path.join(root, 'node_modules/@tesseract.js-data/eng/4.0.0_best_
 const files = [];
 const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else files.push(path.relative(dist, p).split(path.sep).join('/')); } };
 walk(dist);
-const precache = ['./', ...files.filter(f => f !== 'index.html' && !f.startsWith('ocr/'))];
+const precache = ['./', ...files.filter(f => f !== 'index.html' && !f.startsWith('ocr/') && !f.startsWith('fonts/'))];
 const hash = crypto.createHash('sha256');
-for (const f of files.filter(x => !x.startsWith('ocr/')).sort()) hash.update(f).update(fs.readFileSync(path.join(dist, f)));
+for (const f of files.filter(x => !x.startsWith('ocr/') && !x.startsWith('fonts/')).sort()) hash.update(f).update(fs.readFileSync(path.join(dist, f)));
 const cacheVersion = hash.digest('hex').slice(0, 12);
 fs.writeFileSync(path.join(dist, 'sw.js'), fs.readFileSync(path.join(src, 'sw.js'), 'utf8')
   .replace('__VERSION__', cacheVersion)

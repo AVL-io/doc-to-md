@@ -77,6 +77,31 @@ Assessment (EIA) reports, whose Markdown output is intended for AI tools.
     - The verification report states the app version and, for scanned pages, the
       OCR engine used.
 
+### Word and PDF styles
+
+In the Markdown → Document tab, **Edit styles…** sets the look of every Word and
+PDF file created from Markdown. The settings are remembered in the browser and
+are also used by the reader's Word and PDF views.
+
+- **Body text:** font (Arial, Calibri or Times New Roman), size, space before and
+  after each paragraph, line spacing, and left or justified alignment.
+- **Headings:** size of Heading 1 to 6, space before and after, and colour
+  (headings are bold).
+- **Tables and page:** table text size, spacing inside cells, page size (A4 or
+  Letter) and margins.
+
+When **Use custom styles** is off, the built-in styles are used, as in earlier
+versions (Word: Calibri 11 pt; PDF: Roboto 10.5 pt).
+
+Word files use the font itself and set Word's own styles (Normal and Heading 1–6),
+so the document can still be restyled in Word. A PDF cannot rely on installed
+fonts, so it embeds a free font with the same character widths: Arimo for
+Arial, Carlito for Calibri and Tinos for Times New Roman (SIL Open Font License).
+Text therefore breaks into lines in the same places. These font files (1.3 to
+2.5 MB per font) are downloaded the first time they are needed and then kept for
+offline use. The single-file offline copy cannot load them, so its PDFs keep
+Roboto (all other style settings still apply) and a notice says so.
+
 ### Removal before conversion
 
 Before each conversion, the app asks which items to remove: images and charts,
@@ -208,8 +233,9 @@ npm test
 
 `npm test` builds the app, then converts every test file in a headless browser
 with the real security policy. It writes the results to `test-output/`. Separate
-scripts test the Markdown reader (`tests/run-reader-tests.mjs`) and scanned pages
-with OCR, including offline use (`tests/run-ocr-tests.mjs`).
+scripts test the Markdown reader (`tests/run-reader-tests.mjs`), scanned pages
+with OCR, including offline use (`tests/run-ocr-tests.mjs`), and Word and PDF
+styles (`tests/run-style-tests.mjs`).
 
 - `tests/fixtures/` contains synthetic test documents created by
   `tests/make-fixtures.py`. They hold no real data, so they can be committed.
@@ -230,6 +256,7 @@ with OCR, including offline use (`tests/run-ocr-tests.mjs`).
 | `src/lib/ocr.js`, `src/lib/ocria.js`, `src/lib/ocria-worker.js`, `src/lib/scan.js` | Local OCR (Tesseract.js workers, or OCRia-nano 1.5 in LiteParse WebAssembly workers) and page-image analysis (table lines, line heights) |
 | `src/lib/md-writer.js` | Document model → Markdown |
 | `src/lib/md-reader.js`, `docx-writer.js`, `xlsx-writer.js`, `pdf-writer.js`, `html-writer.js` | Markdown → Word / Excel / PDF / HTML |
+| `src/lib/doc-styles.js` | Word and PDF style settings and PDF font loading |
 | `src/lib/verify.js` | Independent inventory and verification report |
 | `build.mjs` | Build of the PWA and the single-file version |
 
@@ -254,6 +281,7 @@ internet at run time.
 | [Tesseract.js](https://github.com/naptha/tesseract.js) and `tesseract.js-core` | OCR engine in the browser (WebAssembly) | Apache-2.0 |
 | `@tesseract.js-data/eng` (English model, `4.0.0_best_int`) | OCR language data | MIT (package); the underlying Tesseract model files are published under Apache-2.0 |
 | [LiteParse](https://github.com/run-llama/liteparse) WebAssembly build (`@llamaindex/liteparse-wasm` 2.23.3) | Runs the optional OCRia-nano engine in the browser | Apache-2.0 |
+| Arimo, Carlito and Tinos fonts (`@expo-google-fonts/arimo`, `carlito`, `tinos`) | Embedded in PDFs with custom styles (Arial, Calibri and Times New Roman widths) | SIL Open Font License 1.1 (fonts); MIT (packages) |
 | [OCRia-nano 1.5](https://huggingface.co/llamaindex/OCRia-nano) model files (detector, script router, Latin recognizer) | Optional OCR engine | OCRia-nano Model License (based on Open RAIL-M; shipped as `ocr/ocria-nano-1.5.0/models/LICENSE`). Free for personal, research and evaluation use, and for commercial use by organisations under USD 2 million annual revenue and under USD 2 million total funding; other commercial use, and products that compete with LlamaParse or LlamaCloud, need a commercial licence from LlamaIndex. |
 
 The OCRia-nano model files are not stored in this repository. `npm run build`

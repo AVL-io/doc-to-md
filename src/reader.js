@@ -5,6 +5,7 @@ import { analyzeMarkdown } from './lib/md-checks.js';
 import { readMarkdown } from './lib/md-reader.js';
 import { modelToParts } from './lib/model-html.js';
 import { markdownToBlocksHtml } from './lib/html-writer.js';
+import { loadStyles, headingSize, FONTS } from './lib/doc-styles.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEW_LABEL = { md: 'Markdown', word: 'Word', pdf: 'PDF', excel: 'Excel', web: 'Web page' };
@@ -431,6 +432,7 @@ function collectBlocks(pv) {
 
 function buildWord() {
   const paper = el('div', { class: 'paper word' });
+  applyWordStyles(paper, loadStyles());
   const scroller = el('div', { class: 'backdrop scroller' }, paper);
   const pv = {
     content: paper, scroller, searchRoot: paper,
@@ -443,6 +445,21 @@ function buildWord() {
   wirePreviewClicks(pv);
   scroller.addEventListener('scroll', () => { if (S.split && S.editor) syncFromPreview(); });
   return pv;
+}
+
+/** Show the custom Word styles in the approximate Word view (1 pt = 4/3 CSS px). */
+function applyWordStyles(paper, st) {
+  if (!st.enabled) return;
+  const px = (pt) => `${Math.round(pt * 4 / 3 * 100) / 100}px`;
+  paper.classList.add('custom');
+  const vars = {
+    '--st-font': FONTS[st.font].css, '--st-size': px(st.size), '--st-line': String(st.lineSpacing * 1.17),
+    '--st-align': st.align === 'justify' ? 'justify' : 'left', '--st-before': px(st.spaceBefore), '--st-after': px(st.spaceAfter),
+    '--st-hbefore': px(st.headingBefore), '--st-hafter': px(st.headingAfter), '--st-hcolor': st.headingColor,
+    '--st-table': px(st.tableSize), '--st-tsp': px(st.tableSpacing),
+  };
+  for (let l = 1; l <= 6; l++) vars['--st-h' + l] = px(headingSize(st, l));
+  for (const [k, v] of Object.entries(vars)) paper.style.setProperty(k, v);
 }
 
 function buildWeb() {
@@ -477,7 +494,7 @@ function buildPdf() {
       try {
         const { writePdf } = await import('./lib/pdf-writer.js');
         const { showPdf } = await import('./lib/preview.js');
-        const blob = await writePdf(S.model, { title: baseName() });
+        const blob = await writePdf(S.model, { title: baseName(), styles: loadStyles() });
         if (rt !== S.rt) return;
         if (view) view.destroy();
         view = await showPdf(blob, { pagesEl, thumbsEl: thumbs, scroller, scale: 1.25 * S.scale, onPage: (p, n) => { pageNo = p; total = n; setStatusLeft(); } });
