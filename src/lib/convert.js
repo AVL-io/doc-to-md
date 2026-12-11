@@ -74,7 +74,7 @@ export const OUTPUT_FORMATS = {
   html: { label: 'Web page (.html)', ext: 'html' },
 };
 
-export async function convertFromMarkdown(file, formats) {
+export async function convertFromMarkdown(file, formats, styles) {
   const md = await file.text();
   const base = file.name.replace(/\.[^.]+$/, '');
   const { readMarkdown } = await import('./md-reader.js');
@@ -82,11 +82,11 @@ export async function convertFromMarkdown(file, formats) {
   const out = [];
   for (const f of formats) {
     let blob;
-    if (f === 'docx') blob = await (await import('./docx-writer.js')).writeDocx(doc, { title: base });
+    if (f === 'docx') blob = await (await import('./docx-writer.js')).writeDocx(doc, { title: base, styles });
     else if (f === 'xlsx') blob = await (await import('./xlsx-writer.js')).writeXlsx(doc);
-    else if (f === 'pdf') blob = await (await import('./pdf-writer.js')).writePdf(doc, { title: base });
+    else if (f === 'pdf') blob = await (await import('./pdf-writer.js')).writePdf(doc, { title: base, styles });
     else if (f === 'html') blob = new Blob([(await import('./html-writer.js')).standaloneHtml(md, base)], { type: 'text/html' });
-    out.push({ name: `${base}.${OUTPUT_FORMATS[f].ext}`, blob });
+    out.push({ name: `${base}.${OUTPUT_FORMATS[f].ext}`, blob, note: blob.note || '' });
   }
   return out;
 }

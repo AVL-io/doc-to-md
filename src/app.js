@@ -3,6 +3,7 @@ import { convertToMarkdown, convertFromMarkdown, DEFAULT_OPTIONS, TO_MD_EXT, FRO
 import { setPdfWorkerSrc } from './lib/pdf-reader.js';
 import { ocrSupported } from './lib/scan.js';
 import { el, download, mdBlob, sleep } from './lib/util.js';
+import { loadStyles, saveStyles, normalizeStyles, describeStyles, DEFAULT_STYLES } from './lib/doc-styles.js';
 
 const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 const $ = (id) => document.getElementById(id);
@@ -46,6 +47,8 @@ function setMode(mode) {
   $('dz-sub').replaceChildren(...(mode === 'to' ? ['PDF', 'DOCX', 'XLSX'] : ['MD']).map(t => el('span', { class: 'chip' }, t)), el('span', {}, ' or click to choose'));
   $('file-input').accept = (mode === 'to' ? TO_MD_EXT : FROM_MD_EXT).map(e => '.' + e).join(',');
   $('formats').hidden = mode !== 'from';
+  $('styles-row').hidden = mode !== 'from';
+  $('styles-summary').textContent = describeStyles(loadStyles());
   $('convert-btn').textContent = mode === 'to' ? 'Convert to Markdown' : 'Create documents';
   $('progress').hidden = true;
   renderFiles();
@@ -258,8 +261,9 @@ async function runFromMarkdown() {
     setProgress(i / files.length, `Converting ${f.name} (${i + 1} of ${files.length})…`);
     let result;
     try {
-      const outputs = await convertFromMarkdown(f, formats);
+      const outputs = await convertFromMarkdown(f, formats, loadStyles());
       for (const o of outputs) { download(o.blob, o.name); await sleep(350); }
+      notifyNotes(outputs);
       result = { file: f, ok: true, outputs, kind: 'md' };
     } catch (e) {
       console.error(e);
@@ -273,14 +277,57 @@ async function runFromMarkdown() {
   renderFiles();
 }
 
+function notifyNotes(outputs) {
+  for (const o of outputs) if (o.note) notify('warn', `${o.name}: font substituted`, o.note);
+}
+
+// ------------------------------------------------------------ Word and PDF styles
+function setupStyles() {
+  const dlg = $('styles-dialog'), form = $('styles-form');
+  const fill = (st) => {
+    for (const input of form.elements) {
+      if (!input.name || !(input.name in st)) continue;
+      if (input.type === 'checkbox') input.checked = !!st[input.name];
+      else input.value = String(st[input.name]);
+    }
+    sync();
+  };
+  const read = () => {
+    const o = {};
+    for (const input of form.elements) {
+      if (!input.name) continue;
+      o[input.name] = input.type === 'checkbox' ? input.checked : (input.type === 'number' || input.name === 'lineSpacing' ? Number(input.value) : input.value);
+    }
+    return normalizeStyles(o);
+  };
+  const sync = () => {
+    const on = $('st-enabled').checked;
+    $('st-fields').setAttribute('aria-disabled', String(!on));
+    for (const x of $('st-fields').querySelectorAll('input, select')) x.disabled = !on;
+  };
+  $('st-enabled').addEventListener('change', sync);
+  $('st-reset').addEventListener('click', () => fill({ ...DEFAULT_STYLES, enabled: true }));
+  $('styles-btn').addEventListener('click', () => {
+    fill(loadStyles());
+    dlg.returnValue = '';
+    dlg.showModal();
+  });
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue !== 'ok') return;
+    saveStyles(read());
+    $('styles-summary').textContent = describeStyles(loadStyles());
+  });
+}
+
 // ------------------------------------------------------------ reader
 const readerFormats = () => [...document.querySelectorAll('input[name="fmt"]:checked')].map(i => i.value);
 
 async function createFromReader(name, text, formats) {
   const file = new File([text], name);
   try {
-    const outputs = await convertFromMarkdown(file, formats);
+    const outputs = await convertFromMarkdown(file, formats, loadStyles());
     for (const o of outputs) { download(o.blob, o.name); await sleep(350); }
+    notifyNotes(outputs);
     state.results.from.unshift({ file, ok: true, outputs, kind: 'md' });
     renderResults();
     notify('info', `${plural(outputs.length, 'document')} created`, outputs.map(o => o.name).join(', '));
@@ -740,6 +787,7 @@ function init() {
   });
   $('viewer-close').addEventListener('click', () => $('viewer').close());
   setupDropzone();
+  setupStyles();
   setMode('to');
   setupPwa();
   // "Open with" from the operating system once the app is installed

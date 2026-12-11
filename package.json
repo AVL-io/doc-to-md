@@ -1,15 +1,18 @@
 {
   "name": "doc-to-md",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Browser-based, offline-capable converter between Word/Excel/PDF and Markdown. All processing happens locally in the browser.",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "serve": "node tools/serve.mjs dist 8080",
-    "test": "node build.mjs && node tests/run-tests.mjs && node tests/run-reader-tests.mjs && node tests/run-ocr-tests.mjs"
+    "test": "node build.mjs && node tests/run-tests.mjs && node tests/run-reader-tests.mjs && node tests/run-ocr-tests.mjs && node tests/run-style-tests.mjs"
   },
   "devDependencies": {
+    "@expo-google-fonts/arimo": "0.4.3",
+    "@expo-google-fonts/carlito": "0.4.1",
+    "@expo-google-fonts/tinos": "0.4.2",
     "docx": "9.5.1",
     "esbuild": "0.25.10",
     "jszip": "3.10.1",

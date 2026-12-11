@@ -64,6 +64,12 @@
       </div>
     </fieldset>
 
+    <div class="styles-row" id="styles-row" hidden>
+      <span class="styles-label">Word and PDF styles:</span>
+      <span class="muted small" id="styles-summary"></span>
+      <button type="button" class="btn small" id="styles-btn">Edit styles…</button>
+    </div>
+
     <div class="cta-row">
       <button class="btn primary big" id="convert-btn" disabled>Convert</button>
       <button class="btn ghost" id="clear-btn" hidden>Clear list</button>
@@ -103,6 +109,59 @@
     <div class="dialog-actions">
       <button class="btn ghost" value="cancel">Cancel</button>
       <button class="btn primary" value="ok" id="confirm-ok">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Styles for Markdown -> Word and PDF -->
+<dialog id="styles-dialog">
+  <form method="dialog" id="styles-form">
+    <h2>Word and PDF styles</h2>
+    <p class="muted">These settings are used for every Word and PDF file created from Markdown, and for the Word and PDF views of the reader. They are remembered in this browser.</p>
+    <label class="switch"><input type="checkbox" name="enabled" id="st-enabled"> Use custom styles <span class="muted">(when off, the built-in styles are used: Word Calibri 11 pt, PDF Roboto 10.5 pt)</span></label>
+
+    <div id="st-fields" class="st-fields">
+      <fieldset>
+        <legend>Body text</legend>
+        <div class="st-grid">
+          <label>Font <select name="font"><option value="arial">Arial</option><option value="calibri">Calibri</option><option value="times">Times New Roman</option></select></label>
+          <label>Size (pt) <input type="number" name="size" min="6" max="32" step="0.5"></label>
+          <label>Space before (pt) <input type="number" name="spaceBefore" min="0" max="72" step="1"></label>
+          <label>Space after (pt) <input type="number" name="spaceAfter" min="0" max="72" step="1"></label>
+          <label>Line spacing <select name="lineSpacing"><option value="1">Single (1.0)</option><option value="1.08">1.08 (Word default)</option><option value="1.15">1.15</option><option value="1.5">1.5 lines</option><option value="2">Double (2.0)</option></select></label>
+          <label>Alignment <select name="align"><option value="left">Left</option><option value="justify">Justified</option></select></label>
+        </div>
+        <p class="muted small">PDFs embed a free font with the same character widths: Arimo for Arial, Carlito for Calibri, Tinos for Times New Roman. Word files use the font itself.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Headings (bold)</legend>
+        <div class="st-grid">
+          <label>Heading 1 (pt) <input type="number" name="h1" min="6" max="48" step="0.5"></label>
+          <label>Heading 2 (pt) <input type="number" name="h2" min="6" max="48" step="0.5"></label>
+          <label>Heading 3 (pt) <input type="number" name="h3" min="6" max="48" step="0.5"></label>
+          <label>Heading 4 (pt) <input type="number" name="h4" min="6" max="48" step="0.5"></label>
+          <label>Heading 5 (pt) <input type="number" name="h5" min="6" max="48" step="0.5"></label>
+          <label>Heading 6 (pt) <input type="number" name="h6" min="6" max="48" step="0.5"></label>
+          <label>Space before (pt) <input type="number" name="headingBefore" min="0" max="72" step="1"></label>
+          <label>Space after (pt) <input type="number" name="headingAfter" min="0" max="72" step="1"></label>
+          <label>Colour <input type="color" name="headingColor"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Tables and page</legend>
+        <div class="st-grid">
+          <label>Table text (pt) <input type="number" name="tableSize" min="6" max="24" step="0.5"></label>
+          <label>Cell spacing (pt) <input type="number" name="tableSpacing" min="0" max="24" step="1"></label>
+          <label>Page size <select name="pageSize"><option value="A4">A4</option><option value="LETTER">Letter</option></select></label>
+          <label>Margins (mm) <input type="number" name="margin" min="5" max="60" step="1"></label>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" id="st-reset">Reset to suggested values</button>
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="ok">Save styles</button>
     </div>
   </form>
 </dialog>
