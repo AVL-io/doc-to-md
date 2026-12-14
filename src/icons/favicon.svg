@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Small-size variant of icon.svg for browser tabs (16 and 32 px). Drawn on a 16 px grid so it stays sharp. -->
+  <defs>
+    <linearGradient id="d2m-fbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3D5AFE"/>
+      <stop offset="0.5" stop-color="#6A3DF0"/>
+      <stop offset="1" stop-color="#D946A8"/>
+    </linearGradient>
+  </defs>
+  <rect width="16" height="16" rx="3.5" fill="url(#d2m-fbg)"/>
+  <rect x="2" y="1" width="9" height="11" rx="1" fill="#fff"/>
+  <rect x="4" y="3" width="4" height="1" fill="#4F46E5"/>
+  <rect x="4" y="5" width="5" height="1" fill="#4F46E5" fill-opacity="0.5"/>
+  <rect x="4" y="7" width="3" height="1" fill="#4F46E5" fill-opacity="0.5"/>
+  <rect x="2" y="9" width="13" height="6" rx="3" fill="#fff"/>
+  <g fill="#4F46E5" shape-rendering="crispEdges">
+    <path d="M3 10h1v1h1v1h1v-1h1v-1h1v4h-1v-2h-1v1h-1v-1h-1v2h-1z"/>
+    <path d="M11 10h1v1h2v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h2z"/>
+  </g>
+</svg>
