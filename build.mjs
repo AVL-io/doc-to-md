@@ -114,6 +114,7 @@ const mainJs = one.outputFiles.find(f => f.path.endsWith('.js')).contents;
 const b64 = (buf) => Buffer.from(buf).toString('base64');
 const css = fs.readFileSync(path.join(src, 'styles.css'), 'utf8');
 const iconData = 'data:image/svg+xml;base64,' + b64(fs.readFileSync(path.join(src, 'icons/icon.svg')));
+const faviconData = 'data:image/svg+xml;base64,' + b64(fs.readFileSync(path.join(src, 'icons/favicon.svg')));
 const bootstrap = "(function(){var d=function(id){var s=atob(document.getElementById(id).textContent.trim()),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:'text/javascript'}));};window.__PDF_WORKER_URL__=d('pdfw');var m=document.createElement('script');m.type='module';m.src=d('appjs');document.body.appendChild(m);})();";
 const shaB = crypto.createHash('sha256').update(bootstrap).digest('base64');
 let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
@@ -121,7 +122,8 @@ html = html
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${shaB}' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; worker-src blob:; connect-src blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">`)
   .replace(/<link rel="manifest"[^>]*>\n?/, '')
   .replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '')
-  .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${iconData}">`)
+  .replace(/<link rel="icon" href="icons\/favicon\.ico"[^>]*>\n?/, '')
+  .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${faviconData}" type="image/svg+xml">`)
   .replace(/<link rel="stylesheet"[^>]*>/, `<style>\n${css}\n</style>`)
   .replace(/<script type="module" src="app.js"><\/script>\n?/, '')
   .replace('src="icons/icon.svg"', `src="${iconData}"`)

@@ -1,7 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1f4e79"/>
-  <path d="M18 12h20l10 10v30a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2V14a2 2 0 0 1 2-2z" fill="#fff"/>
-  <path d="M38 12v8a2 2 0 0 0 2 2h8z" fill="#c9d9ea"/>
-  <text x="32" y="47" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#1f4e79" text-anchor="middle">MD</text>
-  <path d="M22 28h20M22 33h14" stroke="#9db7d3" stroke-width="2.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Doc to Markdown app icon (master). PNG sizes are generated from this file by tools/make-icons.mjs. -->
+  <defs>
+    <linearGradient id="d2m-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3D5AFE"/>
+      <stop offset="0.5" stop-color="#6A3DF0"/>
+      <stop offset="1" stop-color="#D946A8"/>
+    </linearGradient>
+    <linearGradient id="d2m-gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="d2m-shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#1E1466" flood-opacity="0.38"/>
+    </filter>
+    <clipPath id="d2m-clip"><rect id="tile-clip" width="1024" height="1024" rx="225"/></clipPath>
+  </defs>
+  <g clip-path="url(#d2m-clip)">
+    <rect id="tile" width="1024" height="1024" fill="url(#d2m-bg)"/>
+    <path id="gloss" d="M0 0h1024v380C800 470 260 470 0 400z" fill="url(#d2m-gloss)"/>
+  </g>
+  <g id="mark">
+    <g filter="url(#d2m-shadow)">
+      <rect x="222" y="168" width="440" height="600" rx="56" fill="#fff"/>
+    </g>
+    <rect x="286" y="244" width="232" height="56" rx="28" fill="#4F46E5"/>
+    <rect x="286" y="360" width="312" height="36" rx="18" fill="#4F46E5" fill-opacity="0.42"/>
+    <rect x="286" y="440" width="312" height="36" rx="18" fill="#4F46E5" fill-opacity="0.42"/>
+    <rect x="286" y="520" width="220" height="36" rx="18" fill="#4F46E5" fill-opacity="0.42"/>
+    <g filter="url(#d2m-shadow)">
+      <rect x="490" y="660" width="340" height="196" rx="98" fill="#fff"/>
+    </g>
+    <path d="M556 806V712l50 58 50-58v94" fill="none" stroke="#4F46E5" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M742 712v52" fill="none" stroke="#4F46E5" stroke-width="32" stroke-linecap="round"/>
+    <path d="M700 754h84l-42 52z" fill="#4F46E5" stroke="#4F46E5" stroke-width="12" stroke-linejoin="round"/>
+  </g>
 </svg>
